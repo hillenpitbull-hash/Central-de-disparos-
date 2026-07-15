@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Central de Disparos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0C1517;
+    --shell:#0F1A1D;
+    --surface:#152224;
+    --surface-2:#1C2C2F;
+    --border:rgba(234,243,241,0.09);
+    --text:#EAF3F1;
+    --text-dim:#8AA19D;
+    --text-faint:#5A716D;
+    --accent:#E3A548;
+    --accent-dim:rgba(227,165,72,0.14);
+    --teal:#49B6A6;
+    --teal-dim:rgba(73,182,166,0.14);
+    --danger:#E2725B;
+    --danger-dim:rgba(226,114,91,0.14);
+    --radius:14px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    min-height:100vh;
+    padding:28px 12px;
+  }
+  .app-shell{
+    width:100%;
+    max-width:428px;
+    height:872px;
+    max-height:calc(100vh - 56px);
+    background:var(--shell);
+    border-radius:34px;
+    border:1px solid rgba(234,243,241,0.06);
+    box-shadow:0 40px 90px -30px rgba(0,0,0,0.7), 0 0 0 8px #05090A;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    position:relative;
+  }
+  @media (max-width:480px){
+    body{padding:0;}
+    .app-shell{max-width:100%; height:100vh; max-height:100vh; border-radius:0; border:none; box-shadow:none;}
+  }
+
+  /* ---- Top bar ---- */
+  .topbar{
+    padding:20px 20px 14px;
+    border-bottom:1px solid var(--border);
+    flex-shrink:0;
+  }
+  .topbar-row{display:flex; justify-content:space-between; align-items:flex-start;}
+  .topbar-eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.14em;
+    color:var(--text-faint);
+    text-transform:uppercase;
+    margin-bottom:4px;
+  }
+  .topbar-title{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:21px;
+    font-weight:600;
+    letter-spacing:-.01em;
+  }
+  .signal-badge{
+    display:flex; align-items:center; gap:7px;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    padding:6px 10px 6px 8px;
+    border-radius:100px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px;
+    color:var(--text-dim);
+  }
+  .pulse-dot{
+    width:7px; height:7px; border-radius:50%; background:var(--teal);
+    box-shadow:0 0 0 0 rgba(73,182,166,0.6);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(73,182,166,0.55);}
+    70%{box-shadow:0 0 0 7px rgba(73,182,166,0);}
+    100%{box-shadow:0 0 0 0 rgba(73,182,166,0);}
+  }
+  .stat-strip{
+    display:flex; gap:8px; margin-top:14px;
+  }
+  .stat-chip{
+    flex:1;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:9px 10px;
+  }
+  .stat-chip .n{
+    font-family:'JetBrains Mono',monospace;
+    font-size:17px;
+    font-weight:600;
+    color:var(--accent);
+    line-height:1;
+  }
+  .stat-chip .l{
+    font-size:10px;
+    color:var(--text-faint);
+    margin-top:4px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+  }
+
+  /* ---- Content ---- */
+  .content{
+    flex:1;
+    overflow-y:auto;
+    padding:18px 20px 90px;
+  }
+  .content::-webkit-scrollbar{width:0px;}
+  .section-title{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:17px;
+    font-weight:600;
+    margin-bottom:3px;
+  }
+  .section-sub{
+    font-size:12.5px;
+    color:var(--text-dim);
+    margin-bottom:16px;
+    line-height:1.5;
+  }
+
+  /* ---- Buttons ---- */
+  .btn{
+    border:none; border-radius:11px; padding:13px 16px;
+    font-family:'Inter',sans-serif; font-weight:600; font-size:13.5px;
+    cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px;
+    transition:transform .15s ease, opacity .15s ease;
+  }
+  .btn:active{transform:scale(.97);}
+  .btn-primary{background:var(--accent); color:#20150300;}
+  .btn-primary{color:#1B1204;}
+  .btn-outline{background:transparent; border:1px solid var(--border); color:var(--text);}
+  .btn-teal{background:var(--teal); color:#04211D;}
+  .btn-block{width:100%;}
+  .btn-ghost{background:var(--surface-2); color:var(--text-dim);}
+  .btn-sm{padding:8px 12px; font-size:12px; border-radius:9px;}
+  .btn:disabled{opacity:.4; cursor:not-allowed;}
+
+  /* ---- Cards / list items ---- */
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:14px;
+    margin-bottom:10px;
+  }
+  .contact-row{
+    display:flex; align-items:center; gap:11px;
+  }
+  .avatar{
+    width:38px; height:38px; border-radius:10px;
+    background:var(--surface-2);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:14px;
+    color:var(--accent); flex-shrink:0;
+  }
+  .contact-info{flex:1; min-width:0;}
+  .contact-name{font-size:13.5px; font-weight:600;}
+  .contact-meta{font-size:11.5px; color:var(--text-dim); margin-top:2px; display:flex; gap:8px; flex-wrap:wrap;}
+  .tag{
+    font-size:9.5px; text-transform:uppercase; letter-spacing:.05em;
+    background:var(--surface-2); color:var(--text-faint);
+    padding:2px 6px; border-radius:5px; font-weight:600;
+  }
+  .icon-btn{
+    width:30px; height:30px; border-radius:8px; border:1px solid var(--border);
+    background:transparent; display:flex; align-items:center; justify-content:center;
+    color:var(--text-faint); cursor:pointer; flex-shrink:0;
+  }
+  .icon-btn:hover{color:var(--danger); border-color:var(--danger);}
+
+  /* ---- Forms ---- */
+  .field{margin-bottom:13px;}
+  .field label{
+    display:block; font-size:11.5px; font-weight:600; color:var(--text-dim);
+    margin-bottom:6px; text-transform:uppercase; letter-spacing:.04em;
+  }
+  .field input[type=text], .field input[type=email], .field input[type=tel],
+  .field input[type=datetime-local], .field textarea, .field select{
+    width:100%; background:var(--surface-2); border:1px solid var(--border);
+    color:var(--text); padding:11px 12px; border-radius:10px; font-family:'Inter',sans-serif;
+    font-size:13.5px; outline:none;
+  }
+  .field textarea{resize:vertical; min-height:88px; line-height:1.5;}
+  .field input:focus, .field textarea:focus, .field select:focus{border-color:var(--accent);}
+  .chip-select{display:flex; gap:8px; flex-wrap:wrap;}
+  .chip-opt{
+    padding:9px 13px; border-radius:9px; border:1px solid var(--border);
+    background:var(--surface-2); font-size:12.5px; font-weight:600; color:var(--text-dim);
+    cursor:pointer; display:flex; align-items:center; gap:6px;
+  }
+  .chip-opt.active{border-color:var(--accent); background:var(--accent-dim); color:var(--accent);}
+  .chip-opt.active.teal{border-color:var(--teal); background:var(--teal-dim); color:var(--teal);}
+
+  .img-drop{
+    border:1.5px dashed var(--border); border-radius:12px; padding:18px;
+    text-align:center; cursor:pointer; color:var(--text-faint); font-size:12px;
+  }
+  .img-drop:hover{border-color:var(--accent); color:var(--accent);}
+  .img-preview{position:relative; border-radius:12px; overflow:hidden;}
+  .img-preview img{width:100%; display:block; max-height:150px; object-fit:cover;}
+  .img-preview button{
+    position:absolute; top:8px; right:8px; background:rgba(12,21,23,0.75);
+    border:none; color:#fff; width:26px; height:26px; border-radius:7px; cursor:pointer;
+  }
+
+  .recipients-box{
+    max-height:150px; overflow-y:auto; background:var(--surface-2);
+    border:1px solid var(--border); border-radius:10px; padding:6px;
+  }
+  .recipient-line{
+    display:flex; align-items:center; gap:9px; padding:8px; border-radius:8px; font-size:12.5px;
+  }
+  .recipient-line:hover{background:rgba(234,243,241,0.03);}
+  .recipient-line input{accent-color:var(--accent); width:15px; height:15px;}
+
+  .empty{
+    text-align:center; padding:40px 20px; color:var(--text-faint);
+  }
+  .empty .em-icon{font-size:26px; margin-bottom:8px; opacity:.5;}
+  .empty p{font-size:12.5px; line-height:1.6;}
+
+  /* ---- History / queue rows ---- */
+  .hist-row{display:flex; gap:11px; align-items:flex-start;}
+  .ch-icon{
+    width:32px; height:32px; border-radius:9px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .ch-icon.email{background:var(--accent-dim); color:var(--accent);}
+  .ch-icon.wpp{background:var(--teal-dim); color:var(--teal);}
+  .hist-body{flex:1; min-width:0;}
+  .hist-top{display:flex; justify-content:space-between; gap:8px; align-items:baseline;}
+  .hist-to{font-size:13px; font-weight:600;}
+  .hist-time{font-size:10.5px; color:var(--text-faint); font-family:'JetBrains Mono',monospace; flex-shrink:0;}
+  .hist-preview{font-size:12px; color:var(--text-dim); margin-top:3px; line-height:1.4;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .status-badge{
+    display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:600;
+    padding:3px 7px; border-radius:6px; margin-top:7px; text-transform:uppercase; letter-spacing:.04em;
+  }
+  .status-badge.ok{background:var(--teal-dim); color:var(--teal);}
+  .status-badge.fail{background:var(--danger-dim); color:var(--danger);}
+  .status-badge.wait{background:var(--accent-dim); color:var(--accent);}
+
+  /* ---- Bottom nav ---- */
+  .bottomnav{
+    position:absolute; bottom:0; left:0; right:0;
+    background:rgba(15,26,29,0.92); backdrop-filter:blur(10px);
+    border-top:1px solid var(--border);
+    display:flex; padding:8px 6px 14px;
+  }
+  .nav-btn{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;
+    background:none; border:none; color:var(--text-faint); padding:7px 2px; cursor:pointer;
+    font-family:'Inter',sans-serif; font-size:10px; font-weight:600;
+  }
+  .nav-btn.active{color:var(--accent);}
+  .nav-btn svg{width:20px; height:20px;}
+
+  .fab-add{
+    position:absolute; bottom:100px; right:20px;
+    width:50px; height:50px; border-radius:14px; background:var(--accent);
+    display:flex; align-items:center; justify-content:center; border:none;
+    box-shadow:0 10px 24px -6px rgba(227,165,72,0.5); cursor:pointer; color:#1B1204;
+  }
+
+  /* ---- Modal ---- */
+  .modal-overlay{
+    position:absolute; inset:0; background:rgba(6,11,12,0.72);
+    display:flex; align-items:flex-end; z-index:50; opacity:0; pointer-events:none;
+    transition:opacity .2s ease;
+  }
+  .modal-overlay.show{opacity:1; pointer-events:auto;}
+  .modal{
+    background:var(--shell); border-top-left-radius:22px; border-top-right-radius:22px;
+    border:1px solid var(--border); border-bottom:none;
+    width:100%; max-height:82%; overflow-y:auto; padding:20px 20px 26px;
+    transform:translateY(30px); transition:transform .25s ease;
+  }
+  .modal-overlay.show .modal{transform:translateY(0);}
+  .modal-handle{width:36px; height:4px; background:var(--border); border-radius:3px; margin:0 auto 16px;}
+  .modal-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;}
+  .modal-head h3{font-family:'Space Grotesk',sans-serif; font-size:17px; font-weight:600;}
+  .modal-close{background:var(--surface-2); border:none; width:28px; height:28px; border-radius:8px; color:var(--text-dim); cursor:pointer;}
+
+  .toast{
+    position:absolute; bottom:96px; left:20px; right:20px;
+    background:var(--surface-2); border:1px solid var(--accent);
+    color:var(--text); padding:12px 14px; border-radius:11px; font-size:12.5px; font-weight:500;
+    display:flex; align-items:center; gap:9px; z-index:60;
+    opacity:0; transform:translateY(10px); pointer-events:none; transition:all .25s ease;
+  }
+  .toast.show{opacity:1; transform:translateY(0);}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <div class="topbar">
+    <div class="topbar-row">
+      <div>
+        <div class="topbar-eyebrow">Painel do administrador</div>
+        <div class="topbar-title">Central de Disparos</div>
+      </div>
+      <div class="signal-badge"><span class="pulse-dot"></span><span id="autoCountBadge">0 automáticos ativos</span></div>
+    </div>
+    <div class="stat-strip">
+      <div class="stat-chip"><div class="n" id="statContacts">0</div><div class="l">Contatos</div></div>
+      <div class="stat-chip"><div class="n" id="statSent">0</div><div class="l">Enviados</div></div>
+      <div class="stat-chip"><div class="n" id="statQueue">0</div><div class="l">Na fila</div></div>
+    </div>
+  </div>
+
+  <div class="content" id="content"></div>
+
+  <button class="fab-add" id="fabAdd">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <div class="bottomnav">
+    <button class="nav-btn active" data-tab="contatos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Contatos
+    </button>
+    <button class="nav-btn" data-tab="mensagem">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v12H7l-3 3V4z"/></svg>
+      Mensagem
+    </button>
+    <button class="nav-btn" data-tab="fila">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      Fila
+    </button>
+    <button class="nav-btn" data-tab="historico">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5M12 8v4l3 2"/></svg>
+      Histórico
+    </button>
+  </div>
+
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="modalBody"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+// ---------------- State (em memória — sem localStorage) ----------------
+let state = {
+  tab: 'contatos',
+  contacts: [
+    {id:1, nome:'Marina Torres', email:'marina.torres@exemplo.com', whats:'+55 24 99101-2233', grupo:'Clientes VIP'},
+    {id:2, nome:'João Pereira', email:'joao.pereira@exemplo.com', whats:'+55 24 98877-1122', grupo:'Fornecedores'},
+    {id:3, nome:'Studio Almeida', email:'contato@studioalmeida.com', whats:'+55 21 97654-3311', grupo:'Clientes VIP'},
+  ],
+  history: [],
+  queue: [],
+  nextId: 4,
+  compose: { channels:{email:true, whats:true}, assunto:'', corpo:'', imagem:null, destinatarios:[], modo:'manual', dataAgendada:'', recorrencia:'nenhuma' }
+};
+
+const el = id => document.getElementById(id);
+const content = el('content');
+
+function toast(msg){
+  const t = el('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+function initials(name){
+  return name.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+}
+function fmtTime(d){
+  return d.toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+}
+
+function updateStats(){
+  el('statContacts').textContent = state.contacts.length;
+  el('statSent').textContent = state.history.filter(h=>h.status==='ok').length;
+  el('statQueue').textContent = state.queue.filter(q=>q.status==='agendado').length;
+  el('autoCountBadge').textContent = state.queue.filter(q=>q.status==='agendado').length + ' automáticos ativos';
+}
+
+// ---------------- Render router ----------------
+function render(){
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===state.tab));
+  el('fabAdd').style.display = state.tab==='contatos' ? 'flex' : 'none';
+  if(state.tab==='contatos') renderContatos();
+  else if(state.tab==='mensagem') renderMensagem();
+  else if(state.tab==='fila') renderFila();
+  else renderHistorico();
+  updateStats();
+}
+
+// ---------------- Tab: Contatos ----------------
+function renderContatos(){
+  if(state.contacts.length===0){
+    content.innerHTML = `<div class="empty"><div class="em-icon">◈</div><p>Nenhum contato cadastrado ainda.<br>Toque em + para adicionar o primeiro.</p></div>`;
+    return;
+  }
+  content.innerHTML = `
+    <div class="section-title">Contatos cadastrados</div>
+    <div class="section-sub">E-mail e WhatsApp usados nos disparos.</div>
+    ${state.contacts.map(c=>`
+      <div class="card">
+        <div class="contact-row">
+          <div class="avatar">${initials(c.nome)}</div>
+          <div class="contact-info">
+            <div class="contact-name">${c.nome}</div>
+            <div class="contact-meta">
+              <span>${c.email}</span>
+            </div>
+            <div class="contact-meta">
+              <span>${c.whats}</span>
+              <span class="tag">${c.grupo || 'Sem grupo'}</span>
+            </div>
+          </div>
+          <button class="icon-btn" onclick="removeContact(${c.id})">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+          </button>
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+function removeContact(id){
+  state.contacts = state.contacts.filter(c=>c.id!==id);
+  render();
+  toast('Contato removido.');
+}
+function openAddContact(){
+  el('modalBody').innerHTML = `
+    <div class="modal-handle"></div>
+    <div class="modal-head"><h3>Novo contato</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="field"><label>Nome</label><input type="text" id="ncNome" placeholder="Nome completo"></div>
+    <div class="field"><label>E-mail</label><input type="email" id="ncEmail" placeholder="nome@exemplo.com"></div>
+    <div class="field"><label>WhatsApp</label><input type="tel" id="ncWhats" placeholder="+55 24 99999-0000"></div>
+    <div class="field"><label>Grupo (opcional)</label><input type="text" id="ncGrupo" placeholder="Ex: Clientes VIP"></div>
+    <button class="btn btn-primary btn-block" onclick="saveContact()">Salvar contato</button>
+  `;
+  openModal();
+}
+function saveContact(){
+  const nome = el('ncNome').value.trim();
+  const email = el('ncEmail').value.trim();
+  const whats = el('ncWhats').value.trim();
+  const grupo = el('ncGrupo').value.trim();
+  if(!nome || (!email && !whats)){ toast('Informe nome e ao menos um contato (e-mail ou WhatsApp).'); return; }
+  state.contacts.push({id:state.nextId++, nome, email:email||'—', whats:whats||'—', grupo});
+  closeModal();
+  render();
+  toast('Contato cadastrado.');
+}
+
+// ---------------- Tab: Mensagem (compose) ----------------
+function renderMensagem(){
+  const cp = state.compose;
+  content.innerHTML = `
+    <div class="section-title">Nova mensagem</div>
+    <div class="section-sub">Escolha o canal, escreva o conteúdo e defina o modo de envio.</div>
+
+    <div class="field">
+      <label>Canais de envio</label>
+      <div class="chip-select">
+        <div class="chip-opt ${cp.channels.email?'active':''}" onclick="toggleChannel('email')">✉ E-mail</div>
+        <div class="chip-opt teal ${cp.channels.whats?'active teal':''}" onclick="toggleChannel('whats')">◆ WhatsApp</div>
+      </div>
+    </div>
+
+    ${cp.channels.email ? `
+    <div class="field">
+      <label>Assunto (e-mail)</label>
+      <input type="text" id="cpAssunto" placeholder="Assunto do e-mail" value="${cp.assunto}">
+    </div>` : ''}
+
+    <div class="field">
+      <label>Mensagem</label>
+      <textarea id="cpCorpo" placeholder="Escreva o conteúdo da mensagem...">${cp.corpo}</textarea>
+    </div>
+
+    <div class="field">
+      <label>Imagem (opcional)</label>
+      ${cp.imagem ? `
+        <div class="img-preview">
+          <img src="${cp.imagem}">
+          <button onclick="removeImage()">✕</button>
+        </div>
+      ` : `
+        <label class="img-drop" for="cpImgInput">⬆ Toque para adicionar uma imagem</label>
+        <input type="file" id="cpImgInput" accept="image/*" style="display:none" onchange="handleImage(event)">
+      `}
+    </div>
+
+    <div class="field">
+      <label>Destinatários</label>
+      <div class="chip-select" style="margin-bottom:8px;">
+        <div class="chip-opt ${cp.destinatarios.length===state.contacts.length && state.contacts.length>0 ?'active':''}" onclick="toggleAllRecipients()">Selecionar todos</div>
+      </div>
+      <div class="recipients-box">
+        ${state.contacts.length===0 ? '<div style="padding:12px;font-size:12px;color:var(--text-faint)">Cadastre contatos na aba Contatos.</div>' :
+        state.contacts.map(c=>`
+          <label class="recipient-line">
+            <input type="checkbox" ${cp.destinatarios.includes(c.id)?'checked':''} onchange="toggleRecipient(${c.id})">
+            <span>${c.nome} <span style="color:var(--text-faint)">· ${c.grupo||'sem grupo'}</span></span>
+          </label>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Modo de disparo</label>
+      <div class="chip-select">
+        <div class="chip-opt ${cp.modo==='manual'?'active':''}" onclick="setModo('manual')">▶ Manual</div>
+        <div class="chip-opt ${cp.modo==='auto'?'active':''}" onclick="setModo('auto')">⏱ Automático</div>
+      </div>
+    </div>
+
+    ${cp.modo==='auto' ? `
+      <div class="field">
+        <label>Data e hora do disparo</label>
+        <input type="datetime-local" id="cpData" value="${cp.dataAgendada}">
+      </div>
+      <div class="field">
+        <label>Recorrência</label>
+        <select id="cpRecorrencia">
+          <option value="nenhuma" ${cp.recorrencia==='nenhuma'?'selected':''}>Não repetir (uma vez)</option>
+          <option value="diaria" ${cp.recorrencia==='diaria'?'selected':''}>Repetir diariamente</option>
+          <option value="semanal" ${cp.recorrencia==='semanal'?'selected':''}>Repetir semanalmente</option>
+          <option value="mensal" ${cp.recorrencia==='mensal'?'selected':''}>Repetir mensalmente</option>
+        </select>
+      </div>
+    ` : ''}
+
+    <button class="btn ${cp.modo==='manual'?'btn-primary':'btn-teal'} btn-block" style="margin-top:6px" onclick="submitCompose()">
+      ${cp.modo==='manual' ? 'Enviar agora' : 'Agendar disparo automático'}
+    </button>
+  `;
+}
+function toggleChannel(ch){
+  state.compose.channels[ch] = !state.compose.channels[ch];
+  syncComposeFields();
+  renderMensagem();
+}
+function syncComposeFields(){
+  const a = el('cpAssunto'); if(a) state.compose.assunto = a.value;
+  const c = el('cpCorpo'); if(c) state.compose.corpo = c.value;
+}
+function handleImage(evt){
+  syncComposeFields();
+  const file = evt.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { state.compose.imagem = e.target.result; renderMensagem(); };
+  reader.readAsDataURL(file);
+}
+function removeImage(){ state.compose.imagem = null; syncComposeFields(); renderMensagem(); }
+function toggleRecipient(id){
+  syncComposeFields();
+  const i = state.compose.destinatarios.indexOf(id);
+  if(i>-1) state.compose.destinatarios.splice(i,1); else state.compose.destinatarios.push(id);
+  renderMensagem();
+}
+function toggleAllRecipients(){
+  syncComposeFields();
+  if(state.compose.destinatarios.length===state.contacts.length) state.compose.destinatarios=[];
+  else state.compose.destinatarios = state.contacts.map(c=>c.id);
+  renderMensagem();
+}
+function setModo(m){ syncComposeFields(); state.compose.modo = m; renderMensagem(); }
+
+function submitCompose(){
+  syncComposeFields();
+  const cp = state.compose;
+  if(!cp.channels.email && !cp.channels.whats){ toast('Selecione ao menos um canal.'); return; }
+  if(!cp.corpo.trim()){ toast('Escreva o conteúdo da mensagem.'); return; }
+  if(cp.destinatarios.length===0){ toast('Selecione ao menos um destinatário.'); return; }
+
+  if(cp.modo==='manual'){
+    dispatchNow(cp);
+    toast('Disparo enviado para ' + cp.destinatarios.length + ' contato(s).');
+  } else {
+    const dataEl = el('cpData');
+    const dataVal = dataEl ? dataEl.value : '';
+    const recEl = el('cpRecorrencia');
+    if(!dataVal){ toast('Escolha data e hora para o disparo automático.'); return; }
+    state.queue.push({
+      id: Date.now(),
+      channels: {...cp.channels},
+      assunto: cp.assunto,
+      corpo: cp.corpo,
+      imagem: cp.imagem,
+      destinatarios: [...cp.destinatarios],
+      data: dataVal,
+      recorrencia: recEl ? recEl.value : 'nenhuma',
+      status: 'agendado'
+    });
+    toast('Disparo automático agendado.');
+  }
+  state.compose = { channels:{email:true, whats:true}, assunto:'', corpo:'', imagem:null, destinatarios:[], modo:'manual', dataAgendada:'', recorrencia:'nenhuma' };
+  state.tab = cp.modo==='manual' ? 'historico' : 'fila';
+  render();
+}
+
+function dispatchNow(cp){
+  const now = new Date();
+  cp.destinatarios.forEach(id=>{
+    const c = state.contacts.find(x=>x.id===id);
+    if(!c) return;
+    if(cp.channels.email){
+      state.history.unshift({id:Date.now()+Math.random(), canal:'email', para:c.nome, destino:c.email, assunto:cp.assunto, corpo:cp.corpo, imagem:cp.imagem, data:now, status: Math.random()>0.06 ? 'ok':'fail'});
+    }
+    if(cp.channels.whats){
+      state.history.unshift({id:Date.now()+Math.random(), canal:'whats', para:c.nome, destino:c.whats, assunto:'', corpo:cp.corpo, imagem:cp.imagem, data:now, status: Math.random()>0.06 ? 'ok':'fail'});
+    }
+  });
+}
+
+// ---------------- Tab: Fila (automáticos agendados) ----------------
+function renderFila(){
+  const pend = state.queue.filter(q=>q.status==='agendado');
+  if(pend.length===0){
+    content.innerHTML = `<div class="empty"><div class="em-icon">⏱</div><p>Nenhum disparo automático agendado.<br>Crie um na aba Mensagem.</p></div>`;
+    return;
+  }
+  content.innerHTML = `
+    <div class="section-title">Disparos automáticos</div>
+    <div class="section-sub">Agendados para envio futuro.</div>
+    ${pend.map(q=>`
+      <div class="card">
+        <div class="hist-row">
+          <div class="ch-icon email">⏱</div>
+          <div class="hist-body">
+            <div class="hist-top">
+              <span class="hist-to">${q.destinatarios.length} destinatário(s) · ${q.channels.email&&q.channels.whats?'E-mail + WhatsApp':q.channels.email?'E-mail':'WhatsApp'}</span>
+            </div>
+            <div class="hist-preview">${q.corpo}</div>
+            <div style="font-size:11px;color:var(--text-faint);margin-top:6px;font-family:'JetBrains Mono',monospace">
+              ${new Date(q.data).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+              ${q.recorrencia!=='nenhuma' ? ' · repete: '+q.recorrencia : ''}
+            </div>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+              <button class="btn btn-ghost btn-sm" onclick="cancelQueue(${q.id})">Cancelar</button>
+              <button class="btn btn-outline btn-sm" onclick="simulateRun(${q.id})">Simular execução agora</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+function cancelQueue(id){
+  state.queue = state.queue.filter(q=>q.id!==id);
+  render();
+  toast('Disparo automático cancelado.');
+}
+function simulateRun(id){
+  const q = state.queue.find(x=>x.id===id);
+  if(!q) return;
+  dispatchNow(q);
+  if(q.recorrencia==='nenhuma'){
+    q.status='concluido';
+  } else {
+    toast('Executado — próxima repetição mantida na fila (' + q.recorrencia + ').');
+  }
+  state.tab='historico';
+  render();
+  toast('Execução simulada concluída.');
+}
+
+// ---------------- Tab: Histórico ----------------
+function renderHistorico(){
+  if(state.history.length===0){
+    content.innerHTML = `<div class="empty"><div class="em-icon">◷</div><p>Nenhum envio realizado ainda.</p></div>`;
+    return;
+  }
+  content.innerHTML = `
+    <div class="section-title">Histórico de envios</div>
+    <div class="section-sub">Registro de todos os disparos realizados.</div>
+    ${state.history.map(h=>`
+      <div class="card">
+        <div class="hist-row">
+          <div class="ch-icon ${h.canal}">${h.canal==='email'?'✉':'◆'}</div>
+          <div class="hist-body">
+            <div class="hist-top">
+              <span class="hist-to">${h.para}</span>
+              <span class="hist-time">${fmtTime(new Date(h.data))}</span>
+            </div>
+            <div class="hist-preview">${h.assunto ? '<b>'+h.assunto+'</b> — ' : ''}${h.corpo}</div>
+            <span class="status-badge ${h.status==='ok'?'ok':'fail'}">${h.status==='ok'?'Enviado':'Falhou'}</span>
+          </div>
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+// ---------------- Modal helpers ----------------
+function openModal(){ el('modalOverlay').classList.add('show'); }
+function closeModal(){ el('modalOverlay').classList.remove('show'); }
+el('modalOverlay').addEventListener('click', e=>{ if(e.target.id==='modalOverlay') closeModal(); });
+
+// ---------------- Nav wiring ----------------
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    if(state.tab==='mensagem') syncComposeFields();
+    state.tab = btn.dataset.tab;
+    render();
+  });
+});
+el('fabAdd').addEventListener('click', openAddContact);
+
+render();
+</script>
+</body>
+</html>
